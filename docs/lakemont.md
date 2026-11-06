@@ -79,9 +79,8 @@ makes them physical accesses.
 3. Set up a flat environment, in this order: DS base 0, limit `0xffffffff`,
    AR `0x004f9300`; DR7 = 0; CS the same as DS; EFLAGS.VM cleared if set; SS
    AR `0x004f9300` if SS.DPL isn't 0; EFLAGS.IF cleared if set; CR0.PG
-   cleared if set; CR0.CD and NW set if CD is clear. WBINVD is not issued:
-   on the SPT CSME a WBINVD probe instruction was observed to leave the core
-   busy (not re-tested; the CSME stopped in ring 3 in all later tests).
+   cleared if set; CR0.CD and NW set if CD is clear, followed by WBINVD
+   (waited for like a memory access) if CS.DPL is 0.
 4. DR6 gives the stop reason. EIP (plus CS base) gives the location.
 
 Save EAX, ECX and EDX before using them for memory, I/O or MSR accesses.
