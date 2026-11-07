@@ -12,6 +12,7 @@ import (
 	"strings"
 
 	"libredci/pkg/cpu/kbl"
+	"libredci/pkg/ip/dbcdma"
 	"libredci/pkg/ip/iosfsb"
 	"libredci/pkg/jtag"
 	"libredci/pkg/model"
@@ -36,6 +37,7 @@ type Chip struct {
 	// Access paths the chip offers; nil if it has none.
 	CSR      CSR
 	Sideband *iosfsb.Bridge // IOSF sideband bridge (PCH)
+	DMA      *dbcdma.Engine // xHCI debug capability DMA engine (PCH)
 }
 
 func (c *Chip) matches(idcode uint32) bool { return c.New().Root.IDCodeMatches(idcode) }
@@ -119,6 +121,7 @@ type Platform struct {
 	PCH, CPU *Chip
 	CSR      CSR
 	Sideband *iosfsb.Bridge
+	DMA      *dbcdma.Engine
 }
 
 // New composes a platform from a PCH and a CPU; either may be nil.
@@ -137,6 +140,9 @@ func New(pch, cpu *Chip) *Platform {
 		}
 		if c.Sideband != nil {
 			p.Sideband = c.Sideband
+		}
+		if c.DMA != nil {
+			p.DMA = c.DMA
 		}
 	}
 	p.Platform = model.NewPlatform(strings.Join(names, "+"), chips[:]...)
