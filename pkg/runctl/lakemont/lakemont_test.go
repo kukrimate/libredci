@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"libredci/pkg/cpu/kbl"
+	"libredci/pkg/cpu/skl"
 	"libredci/pkg/jtag"
 	"libredci/pkg/model"
 	"libredci/pkg/pch/spt"
@@ -29,7 +29,7 @@ func (recorder) Execute(cmds []jtag.TCK) ([]bool, error) {
 // A register read on the CSME core produces the expected scans (eip read
 // while halted).
 func TestReadRegisterScans(t *testing.T) {
-	s := tapnet.New(model.NewPlatform("spt+kbl", spt.Chip(), kbl.Chip()), recorder{})
+	s := tapnet.New(model.NewPlatform("spt+skl", spt.Chip(), skl.Quad.Chip()), recorder{})
 	var last []string
 	s.OnTransaction = func(chain int, scans []*jtag.Scan) {
 		last = nil

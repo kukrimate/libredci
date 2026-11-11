@@ -11,7 +11,7 @@ import (
 	"math/big"
 	"strings"
 
-	"libredci/pkg/cpu/kbl"
+	"libredci/pkg/cpu/skl"
 	"libredci/pkg/ip/dbcdma"
 	"libredci/pkg/ip/iosfsb"
 	"libredci/pkg/jtag"
@@ -48,7 +48,7 @@ var (
 		{Name: "spt", Desc: "Sunrise Point-LP", New: spt.Chip, Sideband: &spt.TPSB},
 	}
 	CPUs = []*Chip{
-		{Name: "kbl", Desc: "Kaby Lake U/Y/R", New: kbl.Chip, CSR: kbl.VCU},
+		{Name: "skl", Desc: "Skylake/Kaby Lake/Coffee Lake, 2/4-core die", New: skl.Quad.Chip, CSR: skl.VCU},
 	}
 )
 

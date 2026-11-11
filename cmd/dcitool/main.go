@@ -12,7 +12,7 @@
 // with -pch and -cpu:
 //
 //	dcitool -list
-//	dcitool -pch spt -cpu kbl -list
+//	dcitool -pch spt -cpu skl -list
 //	dcitool -idcodes
 //	dcitool -tap cpu.cbo0 -ir 0x2 -dr 32:0
 //	dcitool -tap cpu.core0 -read tap_status

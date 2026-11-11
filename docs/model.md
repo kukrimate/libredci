@@ -18,7 +18,7 @@ through a VCU.
 | Chip | Package | Description |
 |---|---|---|
 | Sunrise Point-LP PCH | `pkg/pch/spt` | [pch/spt.md](pch/spt.md) |
-| Kaby Lake U/Y/R CPU | `pkg/cpu/kbl` | [cpu/kbl.md](cpu/kbl.md) |
+| Skylake/Kaby Lake/Coffee Lake CPU | `pkg/cpu/skl` | [cpu/skl.md](cpu/skl.md) |
 
 Chips instantiate building blocks from `pkg/ip`, which take TAP and
 condition names as parameters:
@@ -111,7 +111,7 @@ need. A session acquires them in dependency order on first use and releases
 them in reverse order at the end, restoring everything they changed.
 
 A chip lists **transient** conditions, which the shell releases after each
-command (on Kaby Lake the CPU wake requests and the uncore TAP
+command (on Skylake-family CPUs the wake requests and the uncore TAP
 arbitration); the next access acquires them again. A TAP can name the
 condition that **arbitrates** the TAP network below it; run control
 releases it at the end of a halt or resume.

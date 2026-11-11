@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"libredci/pkg/cpu/kbl"
+	"libredci/pkg/cpu/skl"
 	"libredci/pkg/jtag"
 	"libredci/pkg/model"
 	"libredci/pkg/pch/spt"
@@ -28,7 +28,7 @@ func (r *recorder) Execute(cmds []jtag.TCK) ([]bool, error) {
 
 func session(t *testing.T) (*Session, *[]string) {
 	var log []string
-	s := New(model.NewPlatform("spt+kbl", spt.Chip(), kbl.Chip()), &recorder{})
+	s := New(model.NewPlatform("spt+skl", spt.Chip(), skl.Quad.Chip()), &recorder{})
 	s.Plat.Walk(func(tap *model.TAP, _ int) { s.present[tap] = true })
 	s.OnTransaction = func(chain int, scans []*jtag.Scan) {
 		var ops []string
@@ -92,7 +92,7 @@ func TestVirtualIDCode(t *testing.T) {
 func TestVirtualLayout(t *testing.T) {
 	s, log := session(t)
 	// Skip preconditions to look at the raw composition.
-	for _, n := range []string{kbl.TapArbitrated, kbl.CbosAwake, kbl.CoresAwake, kbl.PackageAwake} {
+	for _, n := range []string{skl.TapArbitrated, skl.CbosAwake, skl.CoresAwake, skl.PackageAwake} {
 		s.acquired[n] = true
 	}
 	cbo, _ := s.TAP("cpu.cbo0")
@@ -111,7 +111,7 @@ func TestVirtualLayout(t *testing.T) {
 // checked here: the recorder reads them as 0.
 func TestPresence(t *testing.T) {
 	s, log := session(t)
-	s.acquired[kbl.CbosAwake] = true // needed by the CBO link read
+	s.acquired[skl.CbosAwake] = true // needed by the CBO link read
 	cbo, _ := s.TAP("cpu.cbo2")
 	delete(s.present, cbo)
 	eb := *cbo.ExistsIn

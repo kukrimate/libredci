@@ -28,7 +28,7 @@ of the chains' root TAPs and models the chips it knows:
 | Chip | `-pch`/`-cpu` name | Package | Root IDCODE | DbC USB ID |
 |---|---|---|---|---|
 | Sunrise Point-LP PCH | `spt` | `pkg/pch/spt` | `0x?a506013` | `8087:0a6e` |
-| Kaby Lake U/Y/R CPU | `kbl` | `pkg/cpu/kbl` | `0x?a76d013` | |
+| Skylake/Kaby Lake/Coffee Lake CPU, 2/4-core die | `skl` | `pkg/cpu/skl` | `0x?a76d013` | |
 
 Tested on the ThinkPad T480 (Kaby Lake R + Sunrise Point-LP).
 
@@ -133,10 +133,10 @@ trailing `#` comment.
 ```
 $ dcitool -list                          # TAPs and registers of the detected chips
 chain 0: idcode 0x9a506013: spt (Sunrise Point-LP)
-chain 1: idcode 0xaa76d013: kbl (Kaby Lake U/Y/R)
-platform spt+kbl
+chain 1: idcode 0xaa76d013: skl (Skylake/Kaby Lake/Coffee Lake, 2/4-core die)
+platform spt+skl
 ...
-$ dcitool -pch spt -cpu kbl -list        # the same without a target
+$ dcitool -pch spt -cpu skl -list        # the same without a target
 $ dcitool -idcodes                       # read every TAP's IDCODE and compare to the model
 pch                          0x9a506013  ok
   pch.master                   0x02080001  ok
@@ -225,7 +225,7 @@ session, so a later `attach` can resume it correctly.
 * [docs/protocol.md](docs/protocol.md): the DCI DbC wire protocol.
 * [docs/model.md](docs/model.md): TAP networks, links, registers,
   preconditions, chip detection.
-* Chips: [pch/spt.md](docs/pch/spt.md), [cpu/kbl.md](docs/cpu/kbl.md).
+* Chips: [pch/spt.md](docs/pch/spt.md), [cpu/skl.md](docs/cpu/skl.md).
 * Building blocks: [vcu](docs/ip/vcu.md), [iosfsb](docs/ip/iosfsb.md),
   [dbcdma](docs/ip/dbcdma.md).
 * [docs/runctl.md](docs/runctl.md): the run-control interface and its
@@ -244,4 +244,4 @@ session, so a later `attach` can resume it correctly.
 | `pkg/pch`, `pkg/cpu` | chip descriptions: one package per PCH or CPU |
 | `pkg/platform` | known chips, detection by IDCODE, and their composition into a platform |
 | `pkg/ip` | building blocks used by chips: `vcu` (uncore CSR/MMIO access), `iosfsb` (IOSF sideband through a TPSB), `dbcdma` (xHCI DbC DMA) |
-| `pkg/runctl` | run control; `lakemont` for CSME and ISH cores, `bigcore` for Kaby Lake cores |
+| `pkg/runctl` | run control; `lakemont` for CSME and ISH cores, `bigcore` for Skylake-family cores |

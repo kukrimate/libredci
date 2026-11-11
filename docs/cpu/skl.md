@@ -1,13 +1,29 @@
-# Kaby Lake U/Y/R CPU
+# Skylake/Kaby Lake/Coffee Lake CPU
 
-`pkg/cpu/kbl` describes chain 1 of a Kaby Lake U/Y (incl. KBL-R) CPU. See
-[model.md](../model.md) for links, registers and preconditions, and
-[runctl/bigcore.md](../runctl/bigcore.md) for run control of its cores.
+`pkg/cpu/skl` describes chain 1 of a Skylake-family client CPU (Skylake,
+Kaby Lake, Coffee Lake). See [model.md](../model.md) for links, registers
+and preconditions, and [runctl/bigcore.md](../runctl/bigcore.md) for run
+control of its cores.
+
+## Dies
+
+The dies share the uncore TAP, its registers and the preconditions below.
+A `skl.Die` gives what differs: the root IDCODE, the number of CBOs and
+cores, and the IRs of the link-status registers.
+
+| Die | Root IDCODE | CBOs/cores | Link status IRs (CBO, core) | Tested |
+|---|---|---|---|---|
+| `skl.Quad` (`skl`) | `0x?a76d013`: Skylake A0–D0, Kaby Lake U/Y/R and S, Coffee Lake-S B0 | 4 | `0x103+4n`, `0x113+4n` | KBL-R Y0 (T480), KBL-S B0 2-core (OptiPlex 3050 Micro) |
+
+Other 4-core steppings (IDCODE parts `0xa76e` and `0xa76f`, e.g. Kaby
+Lake-H) have the same layout. The 6- and 8-core Coffee Lake dies (part
+`0xa76e`) have more units, link status at `0xeb+4n` and `0x10b+4n`, and
+wider status registers; they are not described yet.
 
 ## TAPs
 
-Root `cpu` (uncore): **9-bit IR**, IDCODE `0xaa76d013` (IR `0x02`). Its children
-are virtual, with no IR padding and `DRPadLo` = 8.
+Root `cpu` (uncore): **9-bit IR**, IDCODE IR `0x02`. Its children are
+virtual, with no IR padding and `DRPadLo` = 8. For `skl.Quad`:
 
 | TAP | IR / DR select | IR | Requires |
 |---|---|---|---|
@@ -58,7 +74,7 @@ All four are transient.
 
 ## CSR and MMIO access
 
-`kbl.VCU` is the uncore's VCU ([ip/vcu.md](../ip/vcu.md)) on the `cpu` TAP.
+`skl.VCU` is the uncore's VCU ([ip/vcu.md](../ip/vcu.md)) on the `cpu` TAP.
 It needs `cpu_tap_arbitrated` and `cpu_cores_awake`; no core has to be
 halted. With only the package awake, commands complete with "timeout"; with
 the package asleep, the mailbox reads 0.

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
-// Package bigcore implements run control for Intel "big" cores (Skylake /
-// Kaby Lake generation) through their core TAP's probe mode.
+// Package bigcore implements run control for Intel "big" cores (Skylake,
+// Kaby Lake and Coffee Lake) through their core TAP's probe mode.
 //
 // While a core is in probe mode, the debugger feeds it x86 instructions one
 // at a time (sub_pir_write, IR 0x83) and the core executes them in the
@@ -108,7 +108,7 @@ func (t *Thread) prior() string {
 var segNum = map[string]int{"es": 1, "cs": 3, "ss": 5, "ds": 7, "fs": 9, "gs": 0xb, "idt": 0xc, "gdt": 0xd, "tr": 0xe, "ldt": 0xf}
 
 func init() {
-	runctl.Register("kbl-core", func(s *tapnet.Session, tap *model.TAP, th model.Thread) (runctl.Thread, error) {
+	runctl.Register("skl-core", func(s *tapnet.Session, tap *model.TAP, th model.Thread) (runctl.Thread, error) {
 		uncore := tap.Parent
 		if uncore == nil {
 			return nil, fmt.Errorf("bigcore: %s has no parent TAP", tap.Name)
@@ -167,7 +167,7 @@ func (t *Thread) packageCores() ([]*coreState, error) {
 	var out []*coreState
 	u := t.core.uncore
 	for _, ch := range u.Children {
-		if len(ch.Threads) == 0 || ch.Threads[0].Arch != "kbl-core" {
+		if len(ch.Threads) == 0 || ch.Threads[0].Arch != "skl-core" {
 			continue
 		}
 		ok, err := t.s.Present(ch)

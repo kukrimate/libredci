@@ -12,7 +12,9 @@ func TestIdentify(t *testing.T) {
 	}{
 		{PCHs, 0x9a506013, "spt"}, // SPT-LP C1
 		{PCHs, 0x0a507013, ""},    // SPT-H
-		{CPUs, 0xaa76d013, "kbl"},
+		{CPUs, 0x9a76d013, "skl"}, // KBL-S B0
+		{CPUs, 0xaa76d013, "skl"}, // KBL-R Y0
+		{CPUs, 0xba76d013, "skl"}, // CFL-S B0
 		{CPUs, 0, ""},
 	} {
 		got := ""
@@ -26,12 +28,12 @@ func TestIdentify(t *testing.T) {
 }
 
 func TestNewPartial(t *testing.T) {
-	cpu, _ := Find(CPUs, "kbl")
+	cpu, _ := Find(CPUs, "skl")
 	p := New(nil, cpu)
-	if p.Name != "kbl" || len(p.Chains) != 1 || p.Chains[0].Index != 1 || p.CSR == nil {
-		t.Errorf("New(nil, kbl) = %s, chains %v, CSR %v", p.Name, p.Chains, p.CSR)
+	if p.Name != "skl" || len(p.Chains) != 1 || p.Chains[0].Index != 1 || p.CSR == nil {
+		t.Errorf("New(nil, skl) = %s, chains %v, CSR %v", p.Name, p.Chains, p.CSR)
 	}
 	if _, ok := p.TAP("pch"); ok {
-		t.Error("New(nil, kbl) has a pch TAP")
+		t.Error("New(nil, skl) has a pch TAP")
 	}
 }

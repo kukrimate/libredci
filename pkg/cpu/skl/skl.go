@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: GPL-2.0-only
 
-// Package kbl describes the JTAG chain of a Kaby Lake U/Y (incl. KBL-R)
-// CPU.
+// Package skl describes the JTAG chain of Skylake-family client CPUs
+// (Skylake, Kaby Lake, Coffee Lake). The dies share the uncore TAP, its
+// registers and preconditions; a Die gives the layout that differs between
+// them.
 //
-// docs/cpu/kbl.md describes the TAP network and preconditions.
-package kbl
+// docs/cpu/skl.md describes the TAP network and preconditions.
+package skl
 
 import (
 	"fmt"
@@ -24,9 +26,20 @@ const (
 	CbosAwake     = "cpu_cbos_awake"
 )
 
-// maxCores is how many cores/CBOs the die can have; which exist is read
-// from the uncore's link-status registers at run time.
-const maxCores = 4
+// Die is the layout of a die's uncore TAP network.
+type Die struct {
+	IDCode uint32 // root TAP IDCODE (the version field differs between steppings)
+	// Units is how many CBOs and cores the die can have; which exist is
+	// read from the uncore's link-status registers at run time.
+	Units int
+	// CboLink and CoreLink are the IRs of unit 0's link-status registers;
+	// unit n's is 4n above.
+	CboLink, CoreLink uint64
+}
+
+// Quad is the 2/4-core die with IDCODE part number 0xa76d: Skylake A0–D0,
+// Kaby Lake U/Y/R and S, and Coffee Lake-S B0.
+var Quad = Die{IDCode: 0xaa76d013, Units: 4, CboLink: 0x103, CoreLink: 0x113}
 
 // VCU is the uncore's VCU. Its commands need the cores awake: with only
 // the package awake they time out, and with the package asleep the
@@ -70,8 +83,8 @@ func cpuCore(n int) *model.TAP {
 		Requires: []string{TapArbitrated, CoresAwake},
 		ExistsIn: &model.ExistsBit{TAP: "cpu", Register: fmt.Sprintf("core%d_link", n), Field: "exists", Valid: linkValid},
 		Threads: []model.Thread{
-			{Name: fmt.Sprintf("cpu.c%dt0", n), Arch: "kbl-core", Index: 0},
-			{Name: fmt.Sprintf("cpu.c%dt1", n), Arch: "kbl-core", Index: 1},
+			{Name: fmt.Sprintf("cpu.c%dt0", n), Arch: "skl-core", Index: 0},
+			{Name: fmt.Sprintf("cpu.c%dt1", n), Arch: "skl-core", Index: 1},
 		},
 		Registers: []*model.Register{
 			{Name: "tap_status", IR: 0x60, Bits: 37, Access: model.ReadOnly, Fields: []model.Field{
@@ -99,9 +112,9 @@ func cpuCbo(n int) *model.TAP {
 	}
 }
 
-func cpu() *model.TAP {
+func (d Die) cpu() *model.TAP {
 	t := &model.TAP{
-		Name: "cpu", IRLen: 9, IDCode: 0xaa76d013, IDCodeIR: 0x02, Arbitration: TapArbitrated,
+		Name: "cpu", IRLen: 9, IDCode: d.IDCode, IDCodeIR: 0x02, Arbitration: TapArbitrated,
 		Registers: slices.Concat([]*model.Register{
 			{Name: "idcode", IR: 0x02, Bits: 32, Access: model.ReadOnly},
 			{Name: "silicon_id", IR: 0x40, Bits: 16, Access: model.ReadOnly,
@@ -114,19 +127,19 @@ func cpu() *model.TAP {
 				bit("probemode_tap_req", 77), bit("probemode_prdy", 78), bit("ring_pwrgood", 83)}},
 		}),
 	}
-	for n := 0; n < maxCores; n++ {
+	for n := 0; n < d.Units; n++ {
 		t.Registers = append(t.Registers,
-			linkStatus(fmt.Sprintf("cbo%d_link", n), 0x103+4*uint64(n), CbosAwake),
-			linkStatus(fmt.Sprintf("core%d_link", n), 0x113+4*uint64(n), CoresAwake))
+			linkStatus(fmt.Sprintf("cbo%d_link", n), d.CboLink+4*uint64(n), CbosAwake),
+			linkStatus(fmt.Sprintf("core%d_link", n), d.CoreLink+4*uint64(n), CoresAwake))
 		t.Children = append(t.Children, cpuCbo(n))
 	}
-	for n := 0; n < maxCores; n++ {
+	for n := 0; n < d.Units; n++ {
 		t.Children = append(t.Children, cpuCore(n))
 	}
 	return t
 }
 
-func conditions() map[string]*model.Condition {
+func (d Die) conditions() map[string]*model.Condition {
 	return map[string]*model.Condition{
 		// Ask the CPU uncore for probe ownership of its TAP network.
 		TapArbitrated: {Name: TapArbitrated, Acquire: func(t model.Target) (func(model.Target) error, error) {
@@ -171,21 +184,21 @@ func conditions() map[string]*model.Condition {
 		}},
 
 		CoresAwake: {Name: CoresAwake, Requires: []string{PackageAwake},
-			Acquire: wakeReq(50*time.Millisecond, false)},
+			Acquire: d.wakeReq(50*time.Millisecond, false)},
 		CbosAwake: {Name: CbosAwake, Requires: []string{PackageAwake},
-			Acquire: wakeReq(5*time.Millisecond, true)},
+			Acquire: d.wakeReq(5*time.Millisecond, true)},
 	}
 }
 
 // wakeReq programs pcode_wake_req to wake all cores and limit C-states.
 // Release restores the previous values of the fields it set and leaves the
 // other fields (probe-mode flow and PREQ enables) as they are.
-func wakeReq(settle time.Duration, ring bool) func(model.Target) (func(model.Target) error, error) {
+func (d Die) wakeReq(settle time.Duration, ring bool) func(model.Target) (func(model.Target) error, error) {
 	return func(t model.Target) (func(model.Target) error, error) {
 		c, _ := t.TAP("cpu")
 		// Wake every core not known to be absent (before discovery: all).
 		var mask uint64
-		for n := 0; n < maxCores; n++ {
+		for n := 0; n < d.Units; n++ {
 			if !t.KnownAbsent(fmt.Sprintf("cpu.core%d", n)) {
 				mask |= 1 << n
 			}
@@ -217,11 +230,11 @@ func wakeReq(settle time.Duration, ring bool) func(model.Target) (func(model.Tar
 	}
 }
 
-// Chip returns a fresh description of the CPU's chain.
-func Chip() model.Chip {
+// Chip returns a fresh description of the die's chain.
+func (d Die) Chip() model.Chip {
 	return model.Chip{
-		Root:       cpu(),
-		Conditions: conditions(),
+		Root:       d.cpu(),
+		Conditions: d.conditions(),
 		Transient:  []string{CoresAwake, CbosAwake, PackageAwake, TapArbitrated},
 	}
 }

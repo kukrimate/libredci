@@ -219,7 +219,7 @@ func (sh *shell) thread() (runctl.Thread, error) {
 }
 
 // command runs one shell command, then releases the platform's transient
-// conditions (on Kaby Lake the CPU wake requests and the uncore TAP
+// conditions (on Skylake-family CPUs the wake requests and the uncore TAP
 // arbitration); the next access acquires them again.
 func (sh *shell) command(line string) (bool, error) {
 	done, err := sh.exec(line)

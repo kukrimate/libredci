@@ -22,4 +22,4 @@ registers with the conditions its commands need.
 * Address word: offset [31:16], size code [15:14] (0–3 = 1/2/4/8 bytes),
   device [13:11], function [10:8], BAR [3:2] (MMIO only).
 
-Chips with a VCU: [Kaby Lake](../cpu/kbl.md#csr-and-mmio-access).
+Chips with a VCU: [Skylake/Kaby Lake/Coffee Lake](../cpu/skl.md#csr-and-mmio-access).

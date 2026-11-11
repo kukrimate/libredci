@@ -1,10 +1,10 @@
-# Big-core run control (Skylake/Kaby Lake)
+# Big-core run control (Skylake/Kaby Lake/Coffee Lake)
 
 Big-core debugging requires the platform firmware to set
 `IA32_DEBUG_INTERFACE` (MSR `0xc80`) bit 0 before the first SMI, which
 locks the MSR.
 
-Core TAP registers (see [cpu/kbl.md](../cpu/kbl.md)):
+Core TAP registers (see [cpu/skl.md](../cpu/skl.md)):
 
 | IR | DR bits | Function |
 |---|---|---|
