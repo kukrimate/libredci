@@ -300,6 +300,15 @@ func checkIDCodes(s *tapnet.Session) error {
 		if err != nil || t.IDCode == 0 {
 			return
 		}
+		var present bool
+		if present, err = s.Present(t); err != nil {
+			err = fmt.Errorf("%s: %w", t.Name, err)
+			return
+		}
+		if !present {
+			fmt.Printf("%-*s%-28s %-10s  not present\n", 2*depth, "", t.Name, "-")
+			return
+		}
 		var v uint32
 		v, err = s.ReadIDCode(t)
 		if err != nil {
