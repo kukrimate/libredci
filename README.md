@@ -28,9 +28,11 @@ of the chains' root TAPs and models the chips it knows:
 | Chip | `-pch`/`-cpu` name | Package | Root IDCODE | DbC USB ID |
 |---|---|---|---|---|
 | Sunrise Point-LP PCH | `spt` | `pkg/pch/spt` | `0x?a506013` | `8087:0a6e` |
+| Kaby Point PCH | `kbp` | `pkg/pch/kbp` | `0x?e79a013` | `8087:0a6f` |
 | Skylake/Kaby Lake/Coffee Lake CPU, 2/4-core die | `skl` | `pkg/cpu/skl` | `0x?a76d013` | |
 
-Tested on the ThinkPad T480 (Kaby Lake R + Sunrise Point-LP).
+Tested on the ThinkPad T480 (Kaby Lake R + Sunrise Point-LP) and the Dell
+OptiPlex 3050 Micro (Kaby Lake-S + Kaby Point).
 
 ## Target setup
 
@@ -122,6 +124,8 @@ On Linux, give your user access to the DbC device, e.g. with this udev rule:
 ```
 SUBSYSTEM=="usb", ATTR{idVendor}=="8087", ATTR{idProduct}=="0a6e", MODE="0666"
 ```
+
+with one line per product ID from [Supported targets](#supported-targets).
 
 Put any comment on its own line: current udev ignores rule lines with a
 trailing `#` comment.
@@ -225,7 +229,8 @@ session, so a later `attach` can resume it correctly.
 * [docs/protocol.md](docs/protocol.md): the DCI DbC wire protocol.
 * [docs/model.md](docs/model.md): TAP networks, links, registers,
   preconditions, chip detection.
-* Chips: [pch/spt.md](docs/pch/spt.md), [cpu/skl.md](docs/cpu/skl.md).
+* Chips: [pch/spt.md](docs/pch/spt.md), [pch/kbp.md](docs/pch/kbp.md),
+  [cpu/skl.md](docs/cpu/skl.md).
 * Building blocks: [vcu](docs/ip/vcu.md), [iosfsb](docs/ip/iosfsb.md),
   [dbcdma](docs/ip/dbcdma.md).
 * [docs/runctl.md](docs/runctl.md): the run-control interface and its

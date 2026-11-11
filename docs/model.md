@@ -18,6 +18,7 @@ through a VCU.
 | Chip | Package | Description |
 |---|---|---|
 | Sunrise Point-LP PCH | `pkg/pch/spt` | [pch/spt.md](pch/spt.md) |
+| Kaby Point PCH | `pkg/pch/kbp` | [pch/kbp.md](pch/kbp.md) |
 | Skylake/Kaby Lake/Coffee Lake CPU | `pkg/cpu/skl` | [cpu/skl.md](cpu/skl.md) |
 
 Chips instantiate building blocks from `pkg/ip`, which take TAP and

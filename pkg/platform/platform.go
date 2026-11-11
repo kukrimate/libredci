@@ -16,6 +16,7 @@ import (
 	"libredci/pkg/ip/iosfsb"
 	"libredci/pkg/jtag"
 	"libredci/pkg/model"
+	"libredci/pkg/pch/kbp"
 	"libredci/pkg/pch/spt"
 	"libredci/pkg/tapnet"
 )
@@ -46,6 +47,7 @@ func (c *Chip) matches(idcode uint32) bool { return c.New().Root.IDCodeMatches(i
 var (
 	PCHs = []*Chip{
 		{Name: "spt", Desc: "Sunrise Point-LP", New: spt.Chip, Sideband: &spt.TPSB},
+		{Name: "kbp", Desc: "Kaby Point", New: kbp.Chip, Sideband: &kbp.TPSB},
 	}
 	CPUs = []*Chip{
 		{Name: "skl", Desc: "Skylake/Kaby Lake/Coffee Lake, 2/4-core die", New: skl.Quad.Chip, CSR: skl.VCU},

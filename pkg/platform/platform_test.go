@@ -12,6 +12,7 @@ func TestIdentify(t *testing.T) {
 	}{
 		{PCHs, 0x9a506013, "spt"}, // SPT-LP C1
 		{PCHs, 0x0a507013, ""},    // SPT-H
+		{PCHs, 0x0e79a013, "kbp"}, // KBP A0
 		{CPUs, 0x9a76d013, "skl"}, // KBL-S B0
 		{CPUs, 0xaa76d013, "skl"}, // KBL-R Y0
 		{CPUs, 0xba76d013, "skl"}, // CFL-S B0
