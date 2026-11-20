@@ -284,20 +284,17 @@ func (s *Session) run(chain int, b *jtag.Builder) error {
 	return nil
 }
 
-// access runs one transaction against tap: splice in what's needed, call
-// body, splice back out.
-func (s *Session) access(tap *model.TAP, body func(b *jtag.Builder, c ctx)) error {
-	path := tap.Path()
-	b, err := s.enter(tap)
-	if err != nil {
-		return err
-	}
+// undo removes one level of splicing again: chain is the physical chain
+// with the parent as target, link the parent's select register.
+type undo struct {
+	chain physical
+	link  model.Spliced
+}
 
-	type undo struct {
-		chain  physical
-		parent int
-		link   model.Spliced
-	}
+// splicePath emits the scans that splice in every TAP on path below the
+// chain root, and returns the context of path's last TAP and the undo
+// steps, deepest last.
+func (s *Session) splicePath(b *jtag.Builder, path []*model.TAP) (ctx, []undo, error) {
 	var undos []undo
 	chain := physical{taps: []*model.TAP{path[0]}, target: 0}
 	var c ctx = chain
@@ -306,11 +303,11 @@ func (s *Session) access(tap *model.TAP, body func(b *jtag.Builder, c ctx)) erro
 		case model.Spliced:
 			pc, ok := c.(physical)
 			if !ok {
-				return fmt.Errorf("tapnet: %s: splicing below a virtual TAP is not supported", t.Name)
+				return nil, nil, fmt.Errorf("tapnet: %s: splicing below a virtual TAP is not supported", t.Name)
 			}
 			group, err := s.spliceGroup(t, l)
 			if err != nil {
-				return err
+				return nil, nil, err
 			}
 			mask := new(big.Int)
 			for _, g := range group {
@@ -325,18 +322,20 @@ func (s *Session) access(tap *model.TAP, body func(b *jtag.Builder, c ctx)) erro
 			at := pc.target + 1
 			taps := slices.Insert(slices.Clone(pc.taps), at, group...)
 			target := at + slices.Index(group, t)
-			undos = append(undos, undo{physical{taps: taps, target: pc.target}, pc.target, l})
+			undos = append(undos, undo{physical{taps: taps, target: pc.target}, l})
 			chain = physical{taps: taps, target: target}
 			c = chain
 		case model.Virtual:
 			c = virtual{parent: c, tap: t, link: l}
 		default:
-			return fmt.Errorf("tapnet: %s: unknown link type %T", t.Name, t.Via)
+			return nil, nil, fmt.Errorf("tapnet: %s: unknown link type %T", t.Name, t.Via)
 		}
 	}
+	return c, undos, nil
+}
 
-	body(b, c)
-
+// unsplice emits the scans that undo splicePath, deepest level first.
+func unsplice(b *jtag.Builder, undos []undo) {
 	for i := len(undos) - 1; i >= 0; i-- {
 		u := undos[i]
 		b.Idle(4)
@@ -345,6 +344,21 @@ func (s *Session) access(tap *model.TAP, body func(b *jtag.Builder, c ctx)) erro
 		b.DR(total, val)
 	}
 	b.Idle(4)
+}
+
+// access runs one transaction against tap: splice in what's needed, call
+// body, splice back out.
+func (s *Session) access(tap *model.TAP, body func(b *jtag.Builder, c ctx)) error {
+	b, err := s.enter(tap)
+	if err != nil {
+		return err
+	}
+	c, undos, err := s.splicePath(b, tap.Path())
+	if err != nil {
+		return err
+	}
+	body(b, c)
+	unsplice(b, undos)
 	return s.run(tap.Chain, b)
 }
 

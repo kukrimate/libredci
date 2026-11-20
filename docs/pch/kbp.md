@@ -50,3 +50,8 @@ The CSME, ISH and CPU cores halt and resume on that board.
 
 `kbp.TPSB` is `pch.master.tpsb`, a generation 2.0 TAP2IOSFSB (see
 [ip/iosfsb.md](../ip/iosfsb.md)).
+
+## Unmodelled TAPs
+
+The chain has many more TAPs than this model describes: see
+[discover.md](../discover.md#kaby-point).

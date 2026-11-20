@@ -14,6 +14,7 @@
 //	dcitool -list
 //	dcitool -pch spt -cpu skl -list
 //	dcitool -idcodes
+//	dcitool -discover pch
 //	dcitool -tap cpu.cbo0 -ir 0x2 -dr 32:0
 //	dcitool -tap cpu.core0 -read tap_status
 //
@@ -89,6 +90,8 @@ func main() {
 	cpuName := flag.String("cpu", "", "CPU `name` instead of detecting it (none: leave chain 1 out)")
 	list := flag.Bool("list", false, "list the platform's TAPs and registers")
 	idcodes := flag.Bool("idcodes", false, "read and check the IDCODE of every TAP in the model")
+	discover := flag.String("discover", "", "probe the select register of `TAP` and the TAPs below it")
+	discoverOdd := flag.Bool("discover-odd", false, "with -discover, also probe odd select bits")
 	shellMode := flag.Bool("shell", false, "interactive debug shell (see 'help' inside)")
 	script := flag.String("c", "", "run shell `commands` separated by ';' and exit")
 	verbose := flag.Bool("v", false, "log transactions (-v) ")
@@ -156,6 +159,9 @@ func main() {
 			}()
 			if *idcodes {
 				return checkIDCodes(s)
+			}
+			if *discover != "" {
+				return discoverTAPs(s, *discover, *discoverOdd)
 			}
 			if *shellMode || *script != "" {
 				return runShell(s, plat, *script)
@@ -288,6 +294,87 @@ func runTap(s *tapnet.Session, name string, ops []op) error {
 				return err
 			}
 			fmt.Printf("%s.%s = %s\n%s", tap.Name, reg.Name, hexw(out, reg.Bits), reg.Decode(out))
+		}
+	}
+	return nil
+}
+
+// discoverTAPs walks the cluster-TAP select registers (instruction 0x11)
+// below the TAP called name, reading IDCODEs with instruction 0x0c and
+// recursing below TAPs whose IDCODE has 0x2 in bits 27:24 (regions and
+// partitions).
+func discoverTAPs(s *tapnet.Session, name string, odd bool) error {
+	t, err := s.TAP(name)
+	if err != nil {
+		return err
+	}
+	cfg := tapnet.DiscoverConfig{
+		SelectIR: 0x11, IDCodeIR: 0x0c, Odd: odd,
+		Recurse: func(id uint32) bool { return id>>24&0xf == 2 },
+	}
+	var found []string
+	err = s.Discover(t, cfg, 0, func(f tapnet.Found) {
+		if sp := f.Splice; sp != nil && sp.IDCodeOK && sp.IDCode&1 == 1 {
+			found = append(found, f.Name)
+		}
+		ind := strings.Repeat("  ", f.Depth)
+		if f.Splice == nil {
+			fmt.Printf("%s%s: select register %d bits\n", ind, f.Name, f.Width)
+			return
+		}
+		sp := f.Splice
+		with := ""
+		if len(sp.With) > 0 {
+			with = fmt.Sprintf(" (with %v)", sp.With)
+		}
+		var what string
+		switch {
+		case sp.Stuck:
+			what = "holds TDO low"
+		case sp.StuckHigh:
+			what = "holds TDO high"
+		case sp.IRLen == 0:
+			what = "-"
+		default:
+			what = fmt.Sprintf("ir %d, %d tap(s), ir capture %#x", sp.IRLen, sp.DRLen, sp.IRCapture)
+			if sp.IDCodeOK {
+				what += fmt.Sprintf(", idcode %#08x", sp.IDCode)
+			}
+		}
+		note := ""
+		if f.Known != nil && f.Known.IDCode != 0 && sp.IDCodeOK && !f.Known.IDCodeMatches(sp.IDCode) {
+			note = fmt.Sprintf(" (model: %#08x)", f.Known.IDCode)
+		}
+		fmt.Printf("%s%-36s bit %2d%s: %s%s\n", ind, f.Name, sp.Bit, with, what, note)
+	})
+	if err != nil {
+		return err
+	}
+	// The DR of every found TAP at the IEEE IDCODE instruction 0x02, its
+	// length measured against BYPASS.
+	read := func(n string, ir uint64) error {
+		a, err := s.TAP(n)
+		if err != nil {
+			return err
+		}
+		if ir >= 1<<a.IRLen {
+			return nil
+		}
+		bits, err := s.DRLength(a, ir)
+		if err != nil {
+			return err
+		}
+		v, err := s.IRDR(a, ir, max(bits, 1), nil)
+		if err != nil {
+			return err
+		}
+		fmt.Printf("%-36s ir %#04x: dr %d bits = %#x\n", n, ir, bits, v)
+		return nil
+	}
+	fmt.Println()
+	for _, n := range found {
+		if err := read(n, 0x02); err != nil {
+			return err
 		}
 	}
 	return nil
