@@ -540,6 +540,36 @@ func (s *Session) KnownAbsent(name string) bool {
 	return ok && s.absent[t]
 }
 
+// IRCapture loads ir into tap's IR and returns what tap's IR captured (on
+// some TAPs a status). tap must be on the physical chain.
+func (s *Session) IRCapture(tap *model.TAP, ir uint64) (uint64, error) {
+	var sc *jtag.Scan
+	var off int
+	var cerr error
+	err := s.access(tap, func(b *jtag.Builder, c ctx) {
+		p, ok := c.(physical)
+		if !ok {
+			cerr = fmt.Errorf("tapnet: %s: IR capture of a virtual TAP is not supported", tap.Name)
+			return
+		}
+		for _, t := range p.taps[p.target+1:] {
+			off += t.IRLen
+		}
+		noCap := b.NoIRCapture
+		b.NoIRCapture = false
+		p.loadIR(b, new(big.Int).SetUint64(ir))
+		sc = b.Scans()[len(b.Scans())-1]
+		b.NoIRCapture = noCap
+	})
+	if cerr != nil {
+		return 0, cerr
+	}
+	if err != nil {
+		return 0, err
+	}
+	return bits(sc.Out, off, tap.IRLen).Uint64(), nil
+}
+
 // ReadIDCode reads the IDCODE of a TAP whose model has one.
 func (s *Session) ReadIDCode(tap *model.TAP) (uint32, error) {
 	if tap.IDCode == 0 {
