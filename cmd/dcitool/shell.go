@@ -20,6 +20,7 @@ import (
 	"libredci/pkg/runctl"
 	_ "libredci/pkg/runctl/bigcore"
 	_ "libredci/pkg/runctl/lakemont"
+	_ "libredci/pkg/runctl/mc8051"
 	"libredci/pkg/tapnet"
 )
 

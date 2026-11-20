@@ -103,6 +103,9 @@ type Thread struct {
 	Arch string
 	// Index distinguishes threads sharing a TAP.
 	Index int
+	// Config is the architecture's configuration of the core, if it has
+	// one.
+	Config any
 }
 
 // Link describes how a TAP is reached from its parent.

@@ -4,7 +4,8 @@
 halted and resumed, and its registers, physical memory and I/O ports
 accessed. Optional interfaces add MSRs, hardware breakpoints and
 single-stepping. Chip descriptions declare the threads on each TAP; an
-implementation is selected by the thread's architecture.
+implementation is selected by the thread's architecture, and
+`model.Thread.Config` passes it the core's configuration where it has one.
 
 | Architecture | Threads | Package |
 |---|---|---|
@@ -12,4 +13,5 @@ implementation is selected by the thread's architecture.
 | `skl-core` | Skylake/Kaby Lake/Coffee Lake cores (`cpu.c<core>t<thread>`) | `pkg/runctl/bigcore` |
 
 The backends are described in [runctl/lakemont.md](runctl/lakemont.md) (CSME and ISH)
-and [runctl/bigcore.md](runctl/bigcore.md) (host cores).
+and [runctl/bigcore.md](runctl/bigcore.md) (host cores), and
+[runctl/mc8051.md](runctl/mc8051.md) (M8051EW cores).
