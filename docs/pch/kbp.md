@@ -16,6 +16,10 @@ spliced through select instruction `0x11`.
 | `pch.master.npk` | `pch.master` | 6 / 24, with `retime` | `0x00082007` (see below) |
 | `pch.master.retime` | `pch.master` | 22 / 24 | `0x00082017` |
 | `pch.left` | `pch` | 2 / 16, with `retime` | `0x02080003` |
+| `pch.left.leg_par` | `pch.left` | 0 / 14, with `retime` | `0x02086101` |
+| `pch.left.leg_par.pmc` | `pch.left.leg_par` | 0 / 12, with `retime` | none: PMC debug TAP (see [kbp-pmc.md](kbp-pmc.md)) |
+| `pch.left.leg_par.retime` | `pch.left.leg_par` | 10 / 12 | `0x0008600b` |
+| `pch.left.retime` | `pch.left` | 12 / 14 | `0x0008610d` |
 | `pch.right` | `pch` | 4 / 16, with `retime` | `0x02080005` |
 | `pch.bottom` | `pch` | 6 / 16, with `retime` | `0x02080007` |
 | `pch.top` | `pch` | 8 / 16, with `retime` | `0x02080009` |
@@ -45,6 +49,16 @@ IDCODE, with these conditions:
   no ISH firmware in the ME region; the ISH then runs in its boot ROM.
 
 The CSME, ISH and CPU cores halt and resume on that board.
+
+## PMC
+
+The PMC is an 8051. Its debug TAP, `pch.left.leg_par.pmc`, is the TAP at bit
+0 of the first partition of the left region, found by splicing in every
+select bit. Its partition, `pch.left.leg_par`, is the legacy partition
+(PARLEG). Its DR at `0x0c`, `0x02` and `0x01` is 8 bits and reads `0x43`, so
+the model has no IDCODE for it. The thread `pmc` (architecture `mc8051`)
+debugs it; the PMC, its firmware and its patches are described in
+[kbp-pmc.md](kbp-pmc.md).
 
 ## Sideband
 

@@ -8,6 +8,7 @@ package kbp
 import (
 	"libredci/pkg/ip/iosfsb"
 	"libredci/pkg/model"
+	"libredci/pkg/runctl/mc8051"
 )
 
 // TPSB is the PCH's TAP-to-sideband bridge, a generation 2.0 TAP2IOSFSB.
@@ -36,6 +37,13 @@ func pch() *model.TAP {
 	csme := tap("pch.top.csme_par.csme", 0x0808c001, 14, 2, false, nil)
 	csme.Threads = []model.Thread{{Name: "csme", Arch: "lakemont"}}
 
+	// The PMC's debug TAP has no IDCODE: its DR at 0x0c is 8 bits.
+	pmc := tap("pch.left.leg_par.pmc", 0, 12, 0, false, retimed("pch.left.leg_par"))
+	pmc.IDCodeIR = 0
+	// The PMC is an M8051EW with two triggers and its EOR at SFR 0xa2.
+	pmc.Threads = []model.Thread{{Name: "pmc", Arch: "mc8051",
+		Config: mc8051.Config{Triggers: 2, EOR: 0xa2}}}
+
 	ish := tap("pch.top.ish_par.ish", 0x38289013, 12, 0, true, retimed("pch.top.ish_par"))
 	ish.IDCodeIR = 0x02
 	ish.Threads = []model.Thread{{Name: "ish", Arch: "lakemont"}}
@@ -52,7 +60,13 @@ func pch() *model.TAP {
 				tap("pch.master.npk", 0x00082007, 24, 6, true, retimed("pch.master")),
 				tap("pch.master.retime", 0x00082017, 24, 22, false, nil),
 			),
-			tap("pch.left", 0x02080003, 16, 2, false, retimed("pch")),
+			tap("pch.left", 0x02080003, 16, 2, false, retimed("pch"),
+				tap("pch.left.leg_par", 0x02086101, 14, 0, false, retimed("pch.left"),
+					pmc,
+					tap("pch.left.leg_par.retime", 0x0008600b, 12, 10, false, nil),
+				),
+				tap("pch.left.retime", 0x0008610d, 14, 12, false, nil),
+			),
 			tap("pch.right", 0x02080005, 16, 4, false, retimed("pch")),
 			tap("pch.bottom", 0x02080007, 16, 6, false, retimed("pch")),
 			tap("pch.top", 0x02080009, 16, 8, false, retimed("pch"),

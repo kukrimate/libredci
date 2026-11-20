@@ -12,12 +12,14 @@ those do.
 * Named access to TAPs and their registers through platform models,
   including TAP splicing, virtual chains and target preconditions.
 * Uncore CSR and MMIO access through the VCU, without halting any core.
-* Run control for Lakemont cores (CSME, ISH): halt and resume, registers,
+* Run control for Lakemont cores (CSME, ISH): halt, resume and step, registers,
   physical and linear memory, I/O ports, MSRs, hardware breakpoints and
   single-stepping.
-* Run control for Kaby Lake cores: halt and resume, registers, physical
+* Run control for Kaby Lake cores: halt, resume and step, registers, physical
   and linear memory, I/O ports, MSRs, hardware breakpoints and
   single-stepping.
+* Run control for the Kaby Point PMC (8051): halt, resume, step and
+  hardware breakpoints, registers, code, XDATA and internal memory.
 * `dcitool`: a command-line tool with an interactive debug shell.
 
 ## Supported targets
@@ -229,13 +231,14 @@ session, so a later `attach` can resume it correctly.
 * [docs/protocol.md](docs/protocol.md): the DCI DbC wire protocol.
 * [docs/model.md](docs/model.md): TAP networks, links, registers,
   preconditions, chip detection.
-* Chips: [pch/spt.md](docs/pch/spt.md), [pch/kbp.md](docs/pch/kbp.md),
-  [cpu/skl.md](docs/cpu/skl.md).
+* Chips: [pch/spt.md](docs/pch/spt.md), [pch/kbp.md](docs/pch/kbp.md)
+  (PMC: [pch/kbp-pmc.md](docs/pch/kbp-pmc.md)), [cpu/skl.md](docs/cpu/skl.md).
 * Building blocks: [vcu](docs/ip/vcu.md), [iosfsb](docs/ip/iosfsb.md),
   [dbcdma](docs/ip/dbcdma.md).
 * [docs/runctl.md](docs/runctl.md): the run-control interface and its
-  backends, [Lakemont](docs/runctl/lakemont.md) probe mode (CSME, ISH) and
-  [big-core](docs/runctl/bigcore.md) probe mode (host cores).
+  backends, [Lakemont](docs/runctl/lakemont.md) probe mode (CSME, ISH),
+  [big-core](docs/runctl/bigcore.md) probe mode (host cores) and
+  [8051](docs/runctl/mc8051.md) debug (PMC).
 
 ## Layout
 
@@ -249,4 +252,4 @@ session, so a later `attach` can resume it correctly.
 | `pkg/pch`, `pkg/cpu` | chip descriptions: one package per PCH or CPU |
 | `pkg/platform` | known chips, detection by IDCODE, and their composition into a platform |
 | `pkg/ip` | building blocks used by chips: `vcu` (uncore CSR/MMIO access), `iosfsb` (IOSF sideband through a TPSB), `dbcdma` (xHCI DbC DMA) |
-| `pkg/runctl` | run control; `lakemont` for CSME and ISH cores, `bigcore` for Skylake-family cores |
+| `pkg/runctl` | run control; `lakemont` for CSME and ISH cores, `bigcore` for Skylake-family cores, `mc8051` for the PMC |
